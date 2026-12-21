@@ -1,0 +1,75 @@
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>模型预览</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
+  <script type="importmap">{"imports":{"three":"/vendor/build/three.module.js","three/addons/":"/vendor/examples/jsm/"}}</script>
+</head>
+<body>
+  <header><div class="brand"><span class="brandmark">◈</span><span>模型预览</span><small id="sync-mode">文件模式</small></div><div class="header-tools"><button id="sync-model" type="button" hidden>同步模型</button><span id="status" role="status"><i></i>等待模型</span></div></header>
+  <main id="viewport" aria-label="可旋转的三维模型">
+    <div class="heading"><span id="tag">PREVIEW</span><h1 id="title">等待建模结果</h1><p id="subtitle">AI 发布模型后，这里会自动更新。</p></div>
+    <div class="view-tools">
+      <nav class="review-modes" aria-label="批注模式"><button id="mode-objects" aria-pressed="true">选构件</button><button id="mode-region" aria-pressed="false">区域批注</button></nav>
+      <section id="section-panel" aria-label="截平面设置" hidden>
+        <div class="section-row">
+          <label for="section-axis">截切轴</label>
+          <select id="section-axis"><option value="z">Z · 水平</option><option value="x">X · 竖向</option><option value="y">Y · 竖向</option></select>
+          <button id="section-reverse" type="button" aria-pressed="false">反向</button>
+          <button id="section-close" type="button">关闭</button>
+        </div>
+        <label class="section-slider"><span>截切位置 <output id="section-value" for="section-position"></output></span><input id="section-position" type="range"></label>
+      </section>
+      <nav class="tools" aria-label="视图工具"><button id="fit" title="显示整个模型（F）">适合窗口</button><span></span><button id="iso" aria-pressed="true">透视</button><button id="top" aria-pressed="false">俯视</button><button id="front" aria-pressed="false">正视</button><span></span><button id="edges" aria-pressed="true">轮廓</button><button id="section-toggle" aria-controls="section-panel" aria-pressed="false">截平面</button></nav>
+    </div>
+    <p id="notice" role="status" hidden></p>
+    <p id="sync-message" role="status" hidden></p>
+    <div id="selection-box" aria-hidden="true" hidden></div>
+    <div id="region-replay" aria-label="批注区域" hidden><span id="region-replay-label"></span></div>
+    <div id="annotation-pins" aria-label="模型上的批注"></div>
+    <aside class="review-tools" aria-label="构件反馈">
+      <button id="notes-toggle" type="button" aria-controls="notes-panel" aria-expanded="false" hidden>批注</button>
+      <section class="selection" id="selection" hidden>
+        <span class="eyebrow" id="selection-count" aria-live="polite">已选中</span>
+        <strong id="selected-name"></strong>
+        <p id="selected-details" hidden></p>
+        <p id="selection-hint">可将当前选择保存为一条批注。</p>
+        <div class="selection-actions"><button id="add-note" type="button">添加批注</button><button id="clear" type="button">取消选择</button></div>
+      </section>
+      <section id="notes-panel" aria-label="批注列表" hidden>
+        <p id="notes-empty">点选构件添加批注，或切到区域批注后拖框。</p>
+        <ol id="notes-list"></ol>
+        <p id="notes-instruction" hidden>写完后，在聊天中说「按这轮批注修改」。</p>
+        <p id="notes-message" role="status" hidden></p>
+      </section>
+    </aside>
+    <div class="compass" aria-hidden="true"><b>Z</b><span>↑</span><small>RHINO</small></div>
+    <div class="hint"><span id="view-hint">右键旋转 · Shift + 右键平移</span> · 滚轮缩放 · <span id="mode-hint">左键点选 / 拖框</span></div>
+  </main>
+  <dialog id="annotation-editor" aria-labelledby="note-editor-title">
+    <form id="note-form">
+      <h2 id="note-editor-title">添加批注</h2>
+      <p id="note-object"></p>
+      <div id="region-preview" hidden><img id="region-preview-image" alt="保存时的区域和视角"><small id="region-candidate-info"></small></div>
+      <label for="note-text">修改意见</label>
+      <textarea id="note-text" rows="4" maxlength="1000" placeholder="例如：这一跨挑棚向外伸出 2.20 米。"></textarea>
+      <div class="ref-header"><strong>参考图片</strong><span id="ref-count">0 / 8</span></div>
+      <input hidden id="ref-files" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+      <button class="ref-drop" type="button" id="ref-add">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M15 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-9M3 17l5-5 4 4 3-3 5 5M19 1v7m-3.5-3.5h7"/><circle cx="9" cy="8.5" r="1"/></svg>
+        <span><b>选择图片</b>，或拖入、粘贴截图<small>JPG、PNG、WebP · 单张 12 MB，共 48 MB</small></span>
+      </button>
+      <div id="ref-grid" class="ref-grid"></div>
+      <div id="rebind-row" hidden><label><input type="checkbox" id="rebind"> <span id="rebind-label"></span></label></div>
+      <p id="note-error" role="alert" hidden></p>
+      <div class="note-form-actions"><button id="cancel-note" type="button">取消</button><button id="save-note" type="submit">保存批注</button></div>
+    </form>
+  </dialog>
+  <dialog id="ref-lightbox" aria-label="查看参考图">
+    <div><span id="ref-label"></span><button type="button" id="ref-close">关闭</button></div>
+    <img id="ref-large" alt="批注参考图">
+  </dialog>
+  <footer><span><i></i>本机预览<span class="sep">/</span><span id="stats">等待模型</span></span><span id="updated">自动更新</span></footer>
+  <script type="module" src="/viewer.js"></script>
+</body></html>
